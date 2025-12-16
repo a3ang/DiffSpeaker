@@ -53,7 +53,7 @@ model:
   latent_dim: 512 # latent dimension
   id_dim: 8 # the dimension of the id vector
   ff_size: 1024 # latent_dim * 2
-  num_layers: 1 # number of layers
+  num_layers: 4 # number of layers (increased from 1 for better model capacity)
   num_heads: 4 # number of head layers
   dropout: 0.1 # dropout rate
   max_len: 600 # the attention mask maximum length

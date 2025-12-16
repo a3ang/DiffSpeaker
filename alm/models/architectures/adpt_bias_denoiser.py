@@ -92,8 +92,9 @@ class Adpt_Bias_Denoiser(nn.Module):
         
         # motion decoder
         self.motion_decoder = nn.Linear(latent_dim, nfeats)
-        nn.init.constant_(self.motion_decoder.weight, 0)
-        nn.init.constant_(self.motion_decoder.bias, 0)
+        # Use Xavier uniform initialization for better gradient flow
+        nn.init.xavier_uniform_(self.motion_decoder.weight)
+        nn.init.zeros_(self.motion_decoder.bias)
 
         # style embedding
         self.obj_vector = nn.Embedding(id_dim, latent_dim * num_layers, )

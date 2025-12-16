@@ -12,10 +12,12 @@ import pickle
 
 class VOCASETDataset(data.Dataset):
 
-    def __init__(self, 
-                data, 
-                subjects_dict, 
+    def __init__(self,
+                data,
+                subjects_dict,
                 data_type="train",
+                mean=None,
+                std=None,
                 ):
 
         self.data = data
@@ -23,6 +25,8 @@ class VOCASETDataset(data.Dataset):
         self.subjects_dict = subjects_dict
         self.data_type = data_type
         self.one_hot_labels = np.eye(len(subjects_dict["train"]))
+        self.mean = mean
+        self.std = std
 
     def __getitem__(self, index):
         # seq_len, fea_dim

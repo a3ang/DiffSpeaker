@@ -121,20 +121,27 @@ class VOCASETDataModule(BASEDataModule):
                     if result is not None:
                         key, value = result
                         data[key] = value
+                        # Collect motion data for normalization (subtract template)
+                        motion_list.append(value['vertice'] - value['template'].reshape(-1, 3))
         else: # single process
             for args in tqdm(args_list, desc="Loading data"):
                 result = load_data(args)
                 if result is not None:
                     key, value = result
                     data[key] = value
+                    # Collect motion data for normalization (subtract template)
+                    motion_list.append(value['vertice'] - value['template'].reshape(-1, 3))
                 else:
                     print("Warning: data not found")
 
 
-        # # calculate mean and std
-        # motion_list = np.concatenate(motion_list, axis=0)
-        # self.mean = np.mean(motion_list, axis=0)
-        # self.std = np.std(motion_list, axis=0)
+        # Calculate mean and std for vertex offsets (vertices - template)
+        motion_list = np.concatenate(motion_list, axis=0)
+        self.mean = np.mean(motion_list, axis=0)
+        self.std = np.std(motion_list, axis=0)
+        # Avoid division by zero
+        self.std[self.std < 1e-8] = 1.0
+        print(f"Vertex motion statistics - Mean: {self.mean.mean():.6f}, Std: {self.std.mean():.6f}")
 
         splits = {
                     'train':range(1,41),
@@ -163,7 +170,9 @@ class VOCASETDataModule(BASEDataModule):
                 self.__dict__[item_c] = self.Dataset(
                     data = self.data_splits[subset] ,
                     subjects_dict = self.subjects,
-                    data_type = subset
+                    data_type = subset,
+                    mean = self.mean,
+                    std = self.std
                 )
             return getattr(self, item_c)
         classname = self.__class__.__name__

@@ -444,13 +444,26 @@ class DIFFUSION_BIAS(BaseModel):
 
         if phase == 'train':
             vertice_input = batch['vertice'] - template # vertice_input.shape = [batch_size, vert_len, vert_dim]
+
+            # Normalize vertex offsets for better training stability
+            if hasattr(self.datamodule, 'mean') and hasattr(self.datamodule, 'std'):
+                mean = torch.FloatTensor(self.datamodule.mean).to(vertice_input.device)
+                std = torch.FloatTensor(self.datamodule.std).to(vertice_input.device)
+                vertice_input = (vertice_input - mean) / std
+
             # perform the diffusion forward process
             vertice_output = self._diffusion_process(
-                vertice_input, 
-                hidden_state, 
+                vertice_input,
+                hidden_state,
                 batch['id'],
                 vertice_attention = batch['vertice_attention'],
-            ) + template # vertice_output.shape = [batch_size, vert_len, vert_dim]
+            )
+
+            # Denormalize vertex offsets
+            if hasattr(self.datamodule, 'mean') and hasattr(self.datamodule, 'std'):
+                vertice_output = vertice_output * std + mean
+
+            vertice_output = vertice_output + template # vertice_output.shape = [batch_size, vert_len, vert_dim]
         
         elif phase == 'val':
 
@@ -469,7 +482,15 @@ class DIFFUSION_BIAS(BaseModel):
                 batch['id'],
                 vertice_attention = batch['vertice_attention'],
                 silent_hidden_state = silent_hidden_state,
-            ) + template # vertice_output.shape = [batch_size, vert_len, vert_dim]
+            )
+
+            # Denormalize vertex offsets (reverse process outputs normalized offsets)
+            if hasattr(self.datamodule, 'mean') and hasattr(self.datamodule, 'std'):
+                mean = torch.FloatTensor(self.datamodule.mean).to(vertice_output.device)
+                std = torch.FloatTensor(self.datamodule.std).to(vertice_output.device)
+                vertice_output = vertice_output * std + mean
+
+            vertice_output = vertice_output + template # vertice_output.shape = [batch_size, vert_len, vert_dim]
             
             if self.smooth_output:
                 # # smooth the prediction does not significantly affect the metric but makes the animation smoother
